@@ -1,4 +1,5 @@
-﻿using Newtonsoft.Json;
+﻿using MakeKits.Cli.Helper;
+using Newtonsoft.Json;
 using System.Reflection;
 
 namespace MakeKits.Cli;
@@ -7,6 +8,9 @@ internal static class Cli
 {
     public static void Process(string[] args)
     {
+        // Overlap the NuGet update check with the command. The notice is printed on exit.
+        NuGetUpdateNotifier.Begin();
+
         Console.WriteLine($"Startup: makekits v{Assembly.GetCallingAssembly().GetName().Version.ToString(3)}");
 
         if (args.Length <= 0)
@@ -65,7 +69,7 @@ internal static class Cli
         }
 
         // Ensure that a command only does one thing
-        Environment.Exit(0);
+        Exit(0);
 
         static void InitWeb(string[] args)
         {
@@ -74,7 +78,7 @@ internal static class Cli
             if (File.Exists("makekits.json"))
             {
                 Console.WriteLine($@"ERR: File '{Environment.CurrentDirectory}\makekits.json' already exists, please delete it firstly.");
-                Environment.Exit(-1);
+                Exit(-1);
             }
             else
             {
@@ -101,7 +105,7 @@ internal static class Cli
             if (File.Exists("makekits.json"))
             {
                 Console.WriteLine($@"ERR: File '{Environment.CurrentDirectory}\makekits.json' already exists, please delete it firstly.");
-                Environment.Exit(-1);
+                Exit(-1);
             }
             else
             {
@@ -126,7 +130,7 @@ internal static class Cli
             if (File.Exists("makekits.json"))
             {
                 Console.WriteLine($@"ERR: File '{Environment.CurrentDirectory}\makekits.json' already exists, please delete it firstly.");
-                Environment.Exit(-1);
+                Exit(-1);
             }
             else
             {
@@ -151,7 +155,7 @@ internal static class Cli
     {
         if (args.Length < 2)
         {
-            Environment.Exit(-1);
+            Exit(-1);
         }
 
         Configuration config = null!;
@@ -184,7 +188,7 @@ internal static class Cli
         catch (Exception e)
         {
             Console.WriteLine("ERR: " + e.Message);
-            Environment.Exit(-2);
+            Exit(-2);
         }
 
         if (!string.IsNullOrWhiteSpace(config.MinimalVersion))
@@ -195,13 +199,13 @@ internal static class Cli
                 if (toolVersion < minVersion)
                 {
                     Console.WriteLine($"ERR: makekits v{toolVersion.ToString(3)} is lower than the required minimal version v{minVersion.ToString(3)} specified in '{path}'.");
-                    Environment.Exit(-4);
+                    Exit(-4);
                 }
             }
             else
             {
                 Console.WriteLine($"ERR: Invalid MinimalVersion value '{config.MinimalVersion}' in '{path}'.");
-                Environment.Exit(-5);
+                Exit(-5);
             }
         }
 
@@ -213,10 +217,24 @@ internal static class Cli
         catch (Exception e)
         {
             Console.WriteLine("ERR: " + e.Message);
-            Environment.Exit(-3);
+            Exit(-3);
         }
 
         // Ensure that a command only does one thing
-        Environment.Exit(0);
+        Exit(0);
+    }
+
+    private static void Exit(int code)
+    {
+        try
+        {
+            NuGetUpdateNotifier.Notify();
+        }
+        catch
+        {
+            // An update check must not change the command result.
+        }
+
+        Environment.Exit(code);
     }
 }

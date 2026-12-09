@@ -1,6 +1,6 @@
 ![logo64](https://raw.githubusercontent.com/emako/MakeKits/refs/heads/master/branding/Titlebar.png)
 
-[![GitHub license](https://img.shields.io/github/license/emako/MakeKits)](https://github.com/lemutec/MicaSetup/blob/v2/LICENSE) [![NuGet](https://img.shields.io/nuget/v/MakeKits.Tools.svg)](https://nuget.org/packages/MicaSetup.Tools) [![Actions](https://github.com/emako/MakeKits/actions/workflows/library.nuget.yml/badge.svg)](https://github.com/lemutec/MicaSetup/actions/workflows/micasetup.yml)
+[![GitHub license](https://img.shields.io/github/license/emako/MakeKits)](https://github.com/emako/MakeKits/blob/master/LICENSE) [![NuGet](https://img.shields.io/nuget/v/MakeKits.Tools.svg)](https://www.nuget.org/packages/MakeKits.Tools) [![Actions](https://github.com/emako/MakeKits/actions/workflows/library.nuget.yml/badge.svg)](https://github.com/emako/MakeKits/actions/workflows/library.nuget.yml)
 
 # MakeKits
 

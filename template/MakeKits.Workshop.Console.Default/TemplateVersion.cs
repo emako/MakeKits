@@ -9,5 +9,5 @@ public static class TemplateVersion
     /// <summary>
     /// Template version string, kept in sync with the project <c>Version</c>.
     /// </summary>
-    public const string Value = "0.0.23.0";
+    public const string Value = "0.0.24.0";
 }

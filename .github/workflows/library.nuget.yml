@@ -1,36 +1,141 @@
-name: pack
+name: CI
 
 on:
-  release:
-    types: [created]
   push:
     branches:
-      - master
+      - '**'
+    tags:
+      - '*.*.*'
+      - '*.*.*.*'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
     runs-on: windows-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
 
-      - name: Install dependencies
-        run: dotnet restore src\MakeKits.Workshop.Abstractions\MakeKits.Workshop.Abstractions.csproj
+      - name: Build Abstractions
+        shell: pwsh
+        env:
+          DOTNET_CLI_UI_LANGUAGE: en
+        run: |
+          $proj = 'src\MakeKits.Workshop.Abstractions\MakeKits.Workshop.Abstractions.csproj'
+          dotnet restore $proj /p:Configuration=Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet build $proj -c Release --no-restore
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Build
-        run: dotnet build src\MakeKits.Workshop.Abstractions\MakeKits.Workshop.Abstractions.csproj --configuration Release --no-restore
+      - name: Build CLI
+        shell: pwsh
+        env:
+          DOTNET_CLI_UI_LANGUAGE: en
+        run: |
+          $proj = 'src\MakeKits.Cli\MakeKits.Cli.csproj'
+          dotnet restore $proj /p:Configuration=Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet build $proj -c Release --no-restore
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-      - name: Pack
-        run: dotnet pack src\MakeKits.Workshop.Abstractions\MakeKits.Workshop.Abstractions.csproj -c Release --no-build -o out
+  release:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Resolve version
+        id: version
+        shell: pwsh
+        run: |
+          $tag = '${{ github.ref_name }}'
+          Write-Host "Tag version: $tag"
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Pack NuGet
+        shell: pwsh
+        env:
+          DOTNET_CLI_UI_LANGUAGE: en
+        run: |
+          $version = '${{ steps.version.outputs.tag }}'
+          & .\build\nuget_pack.ps1 -Version $version -NonInteractive
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $expected = @(
+            "MakeKits.Tools.$version.nupkg",
+            "MakeKits.Workshop.Abstractions.$version.nupkg",
+            "MakeKits.Workshop.Abstractions.$version.snupkg"
+          )
+          foreach ($name in $expected) {
+            $path = Join-Path 'build' $name
+            if (-not (Test-Path -LiteralPath $path)) {
+              Write-Error "Missing expected package: $path"
+              Get-ChildItem build\*.nupkg, build\*.snupkg -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_.Name }
+              exit 1
+            }
+            Write-Host "Found $name"
+          }
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: ${{ steps.version.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            build/MakeKits.Tools.${{ steps.version.outputs.tag }}.nupkg
+            build/MakeKits.Workshop.Abstractions.${{ steps.version.outputs.tag }}.nupkg
+            build/MakeKits.Workshop.Abstractions.${{ steps.version.outputs.tag }}.snupkg
+          fail_on_unmatched_files: true
 
       - name: Push NuGet package
-        # run:  dotnet nuget push "out\*.nupkg" -k ${{secrets.NUGET_AUTH_TOKEN}} --source https://api.nuget.org/v3/index.json
-        uses: actions/upload-artifact@v4
-        with:
-          name: nuget-packages
-          path: out/*.nupkg
+        shell: pwsh
+        env:
+          DOTNET_CLI_UI_LANGUAGE: en
+          NUGET_AUTH_TOKEN: ${{ secrets.NUGET_AUTH_TOKEN }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:NUGET_AUTH_TOKEN)) {
+            Write-Host 'Secret NUGET_AUTH_TOKEN is not set; skipping NuGet push.'
+            exit 0
+          }
+
+          $version = '${{ steps.version.outputs.tag }}'
+          $packages = @(
+            "build\MakeKits.Tools.$version.nupkg",
+            "build\MakeKits.Workshop.Abstractions.$version.nupkg",
+            "build\MakeKits.Workshop.Abstractions.$version.snupkg"
+          )
+
+          foreach ($packagePath in $packages) {
+            if (-not (Test-Path -LiteralPath $packagePath)) {
+              Write-Error "Package not found: $packagePath"
+              exit 1
+            }
+            Write-Host "Pushing $(Split-Path $packagePath -Leaf)"
+            dotnet nuget push $packagePath `
+              --api-key $env:NUGET_AUTH_TOKEN `
+              --source https://api.nuget.org/v3/index.json `
+              --skip-duplicate
+            if ($LASTEXITCODE -ne 0) {
+              Write-Error "NuGet push failed for $packagePath (exit code $LASTEXITCODE)."
+              exit $LASTEXITCODE
+            }
+          }

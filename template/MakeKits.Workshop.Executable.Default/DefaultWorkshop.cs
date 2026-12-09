@@ -56,20 +56,24 @@ public sealed class DefaultWorkshop : ExecutableWorkshop
 
         if (!Directory.Exists(ProgramDirectory)) Directory.CreateDirectory(ProgramDirectory);
 
-        if (!File.Exists(PackageMd5Path))
+        string md5Source;
+        using (Stream? md5Stream = EmbeddedResourceLoader.GetPackageMd5(Assembly.GetExecutingAssembly()))
+        using (StreamReader reader = new(md5Stream,
+            Encoding.UTF8,
+            detectEncodingFromByteOrderMarks: true,
+            bufferSize: 1024,
+            leaveOpen: true))
         {
-            using Stream? md5Stream = EmbeddedResourceLoader.GetPackageMd5(Assembly.GetExecutingAssembly());
-            using StreamReader reader = new(md5Stream,
-                Encoding.UTF8,
-                detectEncodingFromByteOrderMarks: true,
-                bufferSize: 1024,
-                leaveOpen: true);
-            string md5Source = reader.ReadToEnd();
-
-            File.WriteAllText(PackageMd5Path, md5Source, Encoding.UTF8);
+            md5Source = reader.ReadToEnd();
         }
 
-        if (!File.Exists(PackagePath))
+        // 仅当 zip 存在且 md5 已写入并与嵌入包一致时跳过；md5 必须在解压成功后才落盘，
+        // 避免「zip/md5 已在、解压中断」导致下次假命中。
+        bool packageReady = File.Exists(PackagePath)
+            && File.Exists(PackageMd5Path)
+            && File.ReadAllText(PackageMd5Path) == md5Source;
+
+        if (!packageReady)
         {
             {
                 using Stream? packageStream = EmbeddedResourceLoader.GetPackage(Assembly.GetExecutingAssembly());
@@ -79,43 +83,7 @@ public sealed class DefaultWorkshop : ExecutableWorkshop
             }
 
             ZipHelper.ExtractZipToDir(PackagePath, ProgramDirectory, true);
-
-            {
-                using Stream? md5Stream = EmbeddedResourceLoader.GetPackageMd5(Assembly.GetExecutingAssembly());
-                using StreamReader reader = new(md5Stream,
-                    Encoding.UTF8,
-                    detectEncodingFromByteOrderMarks: true,
-                    bufferSize: 1024,
-                    leaveOpen: true);
-                string md5Source = reader.ReadToEnd();
-
-                File.WriteAllText(PackageMd5Path, md5Source, Encoding.UTF8);
-            }
-        }
-        else
-        {
-            using Stream? md5Stream = EmbeddedResourceLoader.GetPackageMd5(Assembly.GetExecutingAssembly());
-            using StreamReader reader = new(md5Stream,
-                Encoding.UTF8,
-                detectEncodingFromByteOrderMarks: true,
-                bufferSize: 1024,
-                leaveOpen: true);
-            string md5Source = reader.ReadToEnd();
-            string md5Target = File.ReadAllText(PackageMd5Path);
-
-            if (md5Target != md5Source)
-            {
-                {
-                    using Stream? packageStream = EmbeddedResourceLoader.GetPackage(Assembly.GetExecutingAssembly());
-                    using FileStream fileStream = new(PackagePath, FileMode.Create, FileAccess.Write, FileShare.Delete);
-
-                    packageStream?.CopyTo(fileStream);
-                }
-                {
-                    ZipHelper.ExtractZipToDir(PackagePath, ProgramDirectory, true);
-                    File.WriteAllText(PackageMd5Path, md5Source);
-                }
-            }
+            File.WriteAllText(PackageMd5Path, md5Source, Encoding.UTF8);
         }
 
         // Open in new window action (execute directly function).

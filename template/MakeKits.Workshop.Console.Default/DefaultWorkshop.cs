@@ -49,7 +49,7 @@ public sealed class DefaultWorkshop : ExecutableWorkshop
     /// <inheritdoc/>
     public override void Init()
     {
-        CachesDirectory ??= Path.Combine(Path.GetTempPath(), "MakeKits", "Caches");
+        CachesDirectory ??= MakeKitsCachePaths.CachesRoot;
         ProgramDirectory ??= Path.Combine(CachesDirectory, Id);
         ProgramPath ??= Path.Combine(ProgramDirectory, ExecName);
         PackagePath = Path.Combine(ProgramDirectory, "Package.zip");

@@ -1,6 +1,6 @@
-﻿using Microsoft.Terminal.Wpf;
+﻿using MakeKits.Workshop.Executable;
+using Microsoft.Terminal.Wpf;
 using System.ComponentModel;
-using System.IO;
 using System.Windows.Media;
 using Wpf.Ui.Terminal;
 using Color = System.Windows.Media.Color;
@@ -37,7 +37,7 @@ public class DataBinds : INotifyPropertyChanged
 
     public string StartupCommand { get; set; } = "powershell.exe";
 
-    public string WorkingDirectory => Path.Combine(Path.GetTempPath(), "MakeKits", "Caches", Configuration.Id);
+    public string WorkingDirectory => MakeKitsCachePaths.GetPackageDirectory(Configuration.Id);
 
     private static readonly Color BackroundColor = Color.FromArgb(0, 0, 0, 0);
 

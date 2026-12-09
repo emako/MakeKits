@@ -36,7 +36,7 @@ public sealed class DefaultWebpagePanel : EmbeddedResourceWebpagePanel
 
                 using (packageStream)
                 {
-                    string cachesDirectory = Path.Combine(Path.GetTempPath(), "MakeKits", "Caches");
+                    string cachesDirectory = MakeKitsCachePaths.CachesRoot;
                     string programDirectory = Path.Combine(cachesDirectory, id);
                     string packagePath = Path.Combine(programDirectory, "Package.zip");
 

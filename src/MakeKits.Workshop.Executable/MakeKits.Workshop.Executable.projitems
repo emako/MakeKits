@@ -14,6 +14,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)ExecutableWorkshop.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)GlobalSuppressions.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)LaunchType.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)MakeKitsCachePaths.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)OSThemeHelper.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ProcessMonitor.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)ProcessWindowPolling.cs" />

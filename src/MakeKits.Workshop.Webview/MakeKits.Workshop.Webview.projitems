@@ -14,6 +14,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)GlobalSuppressions.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)HashHelper.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)LocalHostWebpagePanel.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)MakeKitsCachePaths.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)MimeTypes.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)OSThemeHelper.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)WebpagePanel.cs" />

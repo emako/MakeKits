@@ -8,13 +8,22 @@ Set-Location $PSScriptRoot
 
 $isCi = $NonInteractive -or $env:GITHUB_ACTIONS -or $env:CI
 $versionProps = @()
+$packageVersion = $null
 if (-not [string]::IsNullOrWhiteSpace($Version)) {
-    Write-Host "Pack version override: $Version"
+    # Tags may use underscore prerelease (0.0.24_rc1); NuGet SemVer requires hyphen (0.0.24-rc1).
+    $packageVersion = $Version.Trim() -replace '_', '-'
+    if ($packageVersion -notmatch '^(?<numeric>\d+(?:\.\d+){1,3})(?:-.+)?$') {
+        Write-Host "Invalid package version '$packageVersion' (from input '$Version')."
+        exit 1
+    }
+    $assemblyVersion = $Matches['numeric']
+    Write-Host "Pack version override: input=$Version package=$packageVersion assembly=$assemblyVersion"
+    $Version = $packageVersion
     $versionProps = @(
-        "/p:Version=$Version",
-        "/p:PackageVersion=$Version",
-        "/p:AssemblyVersion=$Version",
-        "/p:FileVersion=$Version"
+        "/p:Version=$packageVersion",
+        "/p:PackageVersion=$packageVersion",
+        "/p:AssemblyVersion=$assemblyVersion",
+        "/p:FileVersion=$assemblyVersion"
     )
 }
 

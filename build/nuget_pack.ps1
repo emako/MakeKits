@@ -4,7 +4,9 @@
 )
 
 $ErrorActionPreference = 'Stop'
+$originalLocation = (Get-Location).ProviderPath
 Set-Location $PSScriptRoot
+try {
 
 $isCi = $NonInteractive -or $env:GITHUB_ACTIONS -or $env:CI
 $versionProps = @()
@@ -204,4 +206,9 @@ Get-ChildItem -Path . -Filter *.snupkg -File | ForEach-Object { Write-Host " - $
 if (-not $isCi) {
     Write-Host "`nPress any key to exit..."
     [void][System.Console]::ReadKey($true)
+}
+
+}
+finally {
+    Set-Location -LiteralPath $originalLocation
 }

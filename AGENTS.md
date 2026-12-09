@@ -15,6 +15,7 @@ Build: `dotnet build MakeKits.slnx`
 ## Coding
 
 - Prefer explicit type declarations; avoid the `var` keyword
+- Follow existing naming conventions and project formatting rules
 - Keep XAML formatting aligned with `Settings.XamlStyler`
 
 ## Git commits

@@ -140,7 +140,12 @@ if (-not [string]::IsNullOrWhiteSpace($Version)) {
     $debuggerBuildLines | Set-Content $debuggerProject -Encoding UTF8
 }
 try {
-    dotnet restore $debuggerProject /p:Configuration=Release --source $PSScriptRoot --source https://api.nuget.org/v3/index.json @versionProps
+    # Prefer RestoreAdditionalProjectSources over --source: on CI/Windows, a bare
+    # https:// nuget URL passed to --source can be treated as a relative local path (NU1301).
+    dotnet restore $debuggerProject `
+        /p:Configuration=Release `
+        "/p:RestoreAdditionalProjectSources=$PSScriptRoot" `
+        @versionProps
     if ($LASTEXITCODE -ne 0) { throw "Failed to restore MakeKits.Workshop.Webview.Debugger." }
     dotnet build $debuggerProject -c Release --no-restore -o $debuggerOut @versionProps
     if ($LASTEXITCODE -ne 0) { throw "Failed to build MakeKits.Workshop.Webview.Debugger." }
